@@ -1029,6 +1029,19 @@
             color: var(--text-muted);
         }
 
+        .wn-drawer-cat {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            margin-bottom: 4px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-elevated);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
         .wn-plan-switch-arrow {
             color: var(--text-muted);
             font-size: 15px;
@@ -1183,6 +1196,18 @@
                     <div class="wn-slide">
                         <div class="wn-shot">
                             <div class="wn-browser-dots"><span></span><span></span><span></span></div>
+                            <div class="wn-drawer-cat"><span>Platform</span><span class="wn-plan-pill-caret">&#9662;</span></div>
+                            <div class="wn-quote-row"><span>MCP actions</span><span>&pound;12/pack</span></div>
+                            <div class="wn-quote-row"><span>Day passes</span><span>&pound;5/pass</span></div>
+                        </div>
+                        <span class="wn-latest-badge" id="wnLatestBadge">Latest release</span>
+                        <h3>Currency switching now reaches the collapsed feature lists</h3>
+                        <p>The "View all features" section now converts too &mdash; including newer add-ons like MCP actions and day passes &mdash; and the quote builder works again on every supported page.</p>
+                        <button type="button" class="wn-readmore-btn" id="wnReadMoreBtn">Read the full changelog &rarr;</button>
+                    </div>
+                    <div class="wn-slide">
+                        <div class="wn-shot">
+                            <div class="wn-browser-dots"><span></span><span></span><span></span></div>
                             <div class="wn-plan-switch-row">
                                 <span class="wn-plan-pill">Growth <span class="wn-plan-pill-caret">&#9662;</span></span>
                                 <span class="wn-plan-switch-arrow">&rarr;</span>
@@ -1191,10 +1216,8 @@
                             <div class="wn-quote-row"><span>Licenses</span><span>20</span></div>
                             <div class="wn-quote-row"><span>Discount</span><span>50%</span></div>
                         </div>
-                        <span class="wn-latest-badge" id="wnLatestBadge">Latest release</span>
                         <h3>Move a line item to a different plan, in place</h3>
                         <p>Switch any plan line to a different tier without deleting and re-adding it &mdash; licenses, discount, and margin all carry over automatically.</p>
-                        <button type="button" class="wn-readmore-btn" id="wnReadMoreBtn">Read the full changelog &rarr;</button>
                     </div>
                     <div class="wn-slide">
                         <div class="wn-shot">
@@ -1285,7 +1308,7 @@
                 <h1>FRSH PriceView</h1>
                 <p class="tagline">See prices the way <em>your customers</em> do.</p>
                 <div class="hero-meta">
-                    <span class="pill"><span class="pill-dot"></span>Installed &middot; <span id="installedVersion">v2.5.9</span></span>
+                    <span class="pill"><span class="pill-dot"></span>Installed &middot; <span id="installedVersion">v2.6.0</span></span>
                     <span class="pill">by Joe Kuriackal</span>
                 </div>
             </div>
@@ -1348,6 +1371,15 @@
             <div class="feature-strip">
                 <div class="feature-card" data-slide="0" title="Open the What's new tour on this feature">
                     <div class="feature-thumb">
+                        <div class="thumb-proration">
+                            <div class="thumb-bar"></div>
+                            <div class="thumb-result">MCP &pound;12</div>
+                        </div>
+                    </div>
+                    <div class="feature-label">Prices follow collapsed feature lists</div>
+                </div>
+                <div class="feature-card" data-slide="1" title="Open the What's new tour on this feature">
+                    <div class="feature-thumb">
                         <div class="thumb-plan-switch">
                             <span class="pill">Growth</span>
                             <span class="thumb-arrow">&rarr;</span>
@@ -1356,7 +1388,7 @@
                     </div>
                     <div class="feature-label">Change a line item's plan in place</div>
                 </div>
-                <div class="feature-card" data-slide="1" title="Open the What's new tour on this feature">
+                <div class="feature-card" data-slide="2" title="Open the What's new tour on this feature">
                     <div class="feature-thumb">
                         <div class="thumb-proration">
                             <div class="thumb-bar"></div>
@@ -1365,7 +1397,7 @@
                     </div>
                     <div class="feature-label">Estimate prorated charges</div>
                 </div>
-                <div class="feature-card" data-slide="2" title="Open the What's new tour on this feature">
+                <div class="feature-card" data-slide="3" title="Open the What's new tour on this feature">
                     <div class="feature-thumb">
                         <div class="thumb-cards">
                             <span style="height:18px;"></span>
@@ -1375,7 +1407,7 @@
                     </div>
                     <div class="feature-label">Built from the ground up</div>
                 </div>
-                <div class="feature-card" data-slide="3" title="Open the What's new tour on this feature">
+                <div class="feature-card" data-slide="4" title="Open the What's new tour on this feature">
                     <div class="feature-thumb">
                         <div class="thumb-tabs">
                             <span class="active">Q1</span>
@@ -1384,7 +1416,7 @@
                     </div>
                     <div class="feature-label">Compare multiple quotes</div>
                 </div>
-                <div class="feature-card" data-slide="4" title="Open the What's new tour on this feature">
+                <div class="feature-card" data-slide="5" title="Open the What's new tour on this feature">
                     <div class="feature-thumb">
                         <div class="thumb-cxex">
                             <span></span>
@@ -1459,6 +1491,20 @@
             <div class="card">
 
                 <div class="changelog-entry latest">
+                    <div class="changelog-head">
+                        <span class="changelog-version">v2.6.0 &mdash; Supports the new collapsed feature lists and add-ons</span>
+                        <span class="changelog-date">November 5, 2026</span>
+                    </div>
+                    <ul>
+                        <li>Currency switching now works inside the redesigned "View all features" section. Its categories start collapsed and only render their rows once opened, so prices are converted the moment a category is expanded (desktop and mobile layouts), and stay converted when a category is collapsed and reopened or Monthly/Annually is flipped</li>
+                        <li>Newer priced line items are now converted: MCP actions packs (Freshservice, Freshdesk, Freshdesk Omni), Voice add-on, Day passes, Connector app tasks, Campaign contacts, Additional AI Agent sessions, Dedicated IP Address, Messaging Agent, and the per-agent / per-session prices shown in category footnotes</li>
+                        <li>Fixed add-on prices on plan cards landing on the wrong add-on when a card has a priced bullet that isn't a grey inline price (Freshchat showed Day passes at another add-on's price), and "starting at" prices (Freshsales Suite) being garbled after switching currency</li>
+                        <li>Fixed the quote builder not being able to add any plan on Freshservice MSP, Freshservice Business Teams, Freshcaller, Freshsales and Freshmarketer, and "MCP actions" failing to add as an add-on on Freshservice</li>
+                        <li>Add-on names in the quote builder are cleaned up (no stray "&lt;inline-grey&gt;", dangling "at" or "(" text, or "(See what's included)" hints) with duplicates merged, and Freshmarketer's add-ons (Marketing Contacts, Conversion Rate Optimization, Dedicated IP Address, Freddy AI Agent, Messaging Agent) and Freshchat Enterprise's Freddy AI Copilot are now offered</li>
+                    </ul>
+                </div>
+
+                <div class="changelog-entry">
                     <div class="changelog-head">
                         <span class="changelog-version">v2.5.9 &mdash; A version badge on the latest-change slide</span>
                         <span class="changelog-date">September 10, 2026</span>

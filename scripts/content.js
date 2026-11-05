@@ -126,45 +126,92 @@
         return annual ? entry.fields.annual : entry.fields.monthly;
     }
 
+    // Add-on names come straight from CMS text and arrive with formatting debris: stray leading
+    // spaces ("  MCP actions"), the page's own literal "<inline-grey>" marker, connector words left
+    // dangling before the price ("Day passes at", "Marketing Contacts <inline-grey>starting "), a
+    // dangling "(" ("Freddy AI Agent (" + price + " per 100 sessions)"), and UI hints in brackets
+    // ("Business Agent License (See what's included)", "Day passes (per agent per day)"). Cleaning
+    // them gives readable names, and lets the same add-on reached from the feature list and from the
+    // plan summary collapse into one entry.
+    function cleanAddonName(raw) {
+        var s = String(raw || "");
+        var marker = s.indexOf("<");
+        if (marker !== -1) s = s.slice(0, marker);
+        s = s.replace(/\s+/g, " ").trim();
+        s = s.replace(/\s*\(\s*$/, "");
+        s = s.replace(/\s*\([^)]*\)\s*$/, "");
+        s = s.replace(/\s+(?:starting at|starting|from|at)$/i, "");
+        return s.trim();
+    }
+
     // Priced addons available on a given plan (same detection the currency switcher uses: a
     // feature that's included in the plan and has an embedded price in its rich-text description).
+    // Not every plan has a feature-group collection - the card-only pages (MSP, Business Teams,
+    // Freshcaller, the CRM pages) don't - and those just have no feature-list addons.
     function planFeatureAddons(plan) {
         var results = [];
-        plan.planFeaturesGroupCollection.items.forEach(function(g) {
+        var groups = (plan.planFeaturesGroupCollection && plan.planFeaturesGroupCollection.items) || [];
+        groups.forEach(function(g) {
             if (!g.productFeature || !g.includedInPlan || !g.description) return;
             if (!g.description.links || !g.description.links.entries || !g.description.links.entries.inline || !g.description.links.entries.inline.length) return;
             var lp = firstEmbeddedLocalePrices(g.description);
-            if (lp) results.push({ name: g.productFeature.name, localePrices: lp });
+            var name = cleanAddonName(g.productFeature.name);
+            if (lp && name) results.push({ name: name, localePrices: lp });
         });
         return results;
+    }
+
+    // Visits every paragraph of a rich-text document, including the ones reached through block-level
+    // embeds: CRM Marketing keeps its whole "Available add-ons" list inside a two-column block entry
+    // nested in the plan summary. `owner` is the rich text a paragraph actually lives in, which is
+    // what its inline price entries have to be resolved against.
+    function forEachParagraph(richText, callback) {
+        if (!richText || !richText.json) return;
+        function blockEntry(node, owner) {
+            var id = node.data && node.data.target && node.data.target.sys && node.data.target.sys.id;
+            var blocks = owner.links && owner.links.entries && owner.links.entries.block;
+            var entry = id && blocks && blocks.filter(function(e) { return e.sys && e.sys.id === id; })[0];
+            return entry || (node.data && node.data.target && node.data.target.fields) || null;
+        }
+        function walk(node, owner) {
+            if (!node) return;
+            if (node.nodeType === "paragraph") callback(node, owner);
+            if (node.nodeType === "embedded-entry-block") {
+                var entry = blockEntry(node, owner);
+                if (entry) {
+                    Object.keys(entry).forEach(function(key) {
+                        var nested = entry[key];
+                        if (nested && nested.json && nested.json.nodeType === "document") walk(nested.json, nested);
+                    });
+                }
+                return;
+            }
+            if (node.content) node.content.forEach(function(child) { walk(child, owner); });
+        }
+        walk(richText.json, richText);
     }
 
     // Some addons (e.g. "Freddy AI Copilot") aren't modeled as a plan feature at all - their price
     // is instead embedded inline in the plan's summary/highlights rich text, right after the addon's
     // name as plain text in the same paragraph. Walk every paragraph and pair each embedded price
-    // with the name text that precedes it.
+    // with the name text that precedes it. A paragraph can hold a second embedded entry after the
+    // price (a billing-term label such as "annually") that resolves to no price at all, so the first
+    // entry that does resolve is the one kept.
     function planSummaryAddons(plan) {
         var results = [];
-        if (!plan.planSummary || !plan.planSummary.json) return results;
-        function walk(node) {
-            if (!node) return;
-            if (node.nodeType === "paragraph" && node.content) {
-                var name = null;
-                var lp = null;
-                for (var i = 0; i < node.content.length; i++) {
-                    var child = node.content[i];
-                    if (child.nodeType === "text" && !name && child.value && child.value.trim()) {
-                        name = child.value.trim();
-                    }
-                    if (child.nodeType === "embedded-entry-inline") {
-                        lp = resolveLocalePrices(child, plan.planSummary);
-                    }
+        forEachParagraph(plan.planSummary, function(paragraph, owner) {
+            var name = null;
+            var lp = null;
+            (paragraph.content || []).forEach(function(child) {
+                if (child.nodeType === "text" && !name && child.value && child.value.trim()) {
+                    name = cleanAddonName(child.value);
                 }
-                if (name && lp) results.push({ name: name, localePrices: lp });
-            }
-            if (node.content) node.content.forEach(walk);
-        }
-        walk(plan.planSummary.json);
+                if (child.nodeType === "embedded-entry-inline" && !lp) {
+                    lp = resolveLocalePrices(child, owner);
+                }
+            });
+            if (name && lp) results.push({ name: name, localePrices: lp });
+        });
         return results;
     }
 
@@ -172,8 +219,9 @@
         var seen = {};
         var results = [];
         planFeatureAddons(plan).concat(planSummaryAddons(plan)).forEach(function(a) {
-            if (seen[a.name]) return;
-            seen[a.name] = true;
+            var key = a.name.toLowerCase();
+            if (seen[key]) return;
+            seen[key] = true;
             results.push(a);
         });
         return results;

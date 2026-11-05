@@ -52,6 +52,13 @@ Support:
 joseph.kuriackal@freshworks.com
 
 Changelog:
+v2.6.0 - November 5, 2026
+- Currency switching now works inside the redesigned "View all features" section. Its categories start collapsed and only render their rows once opened, so prices are converted the moment a category is expanded (desktop and mobile layouts), and stay converted when a category is collapsed and reopened or Monthly/Annually is flipped
+- Newer priced line items are now converted: MCP actions packs (Freshservice, Freshdesk, Freshdesk Omni), Voice add-on, Day passes, Connector app tasks, Campaign contacts, Additional AI Agent sessions, Dedicated IP Address, Messaging Agent, and the per-agent / per-session prices shown in category footnotes
+- Fixed add-on prices on plan cards landing on the wrong add-on when a card has a priced bullet that isn't a grey inline price (Freshchat showed Day passes at another add-on's price), and "starting at" prices (Freshsales Suite) being garbled after switching currency
+- Fixed the quote builder not being able to add any plan on Freshservice MSP, Freshservice Business Teams, Freshcaller, Freshsales and Freshmarketer, and "MCP actions" failing to add as an add-on on Freshservice
+- Add-on names in the quote builder are cleaned up (no stray "<inline-grey>", dangling "at" or "(" text, or "(See what's included)" hints) with duplicates merged, and Freshmarketer's add-ons (Marketing Contacts, Conversion Rate Optimization, Dedicated IP Address, Freddy AI Agent, Messaging Agent) and Freshchat Enterprise's Freddy AI Copilot are now offered
+
 v2.5.9 - September 10, 2026
 - The tour's first slide now carries a "Latest · vX.X.X" badge, so it's clearly a changelog callout rather than one of the evergreen feature slides after it
 
