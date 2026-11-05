@@ -356,10 +356,6 @@
         .thumb-cxex span:last-child { background: var(--brand-blue); }
         .thumb-cxex .thumb-cxex-label { font-size: 10px; font-weight: 700; color: var(--text-muted); }
 
-        .thumb-plan-switch { display: flex; align-items: center; gap: 4px; }
-        .thumb-plan-switch span.pill { padding: 3px 7px; border-radius: 999px; font-size: 9px; font-weight: 700; background: var(--bg); border: 1px solid var(--border); color: var(--text-muted); }
-        .thumb-plan-switch span.pill.active { background: var(--brand-blue); color: #fff; border-color: var(--brand-blue); }
-        .thumb-plan-switch .thumb-arrow { color: var(--text-muted); font-size: 11px; }
 
         .card {
             background: var(--bg-elevated);
@@ -996,34 +992,7 @@
             color: var(--brand-blue);
         }
 
-        /* Slide 0 (latest release) mockup: plan switch */
-        .wn-plan-switch-row {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-
-        .wn-plan-pill {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            padding: 8px 10px;
-            border-radius: 999px;
-            border: 1px solid var(--border);
-            background: var(--bg-elevated);
-            font-size: 13px;
-            font-weight: 600;
-        }
-
-        .wn-plan-pill.highlighted {
-            border-color: var(--brand-blue);
-            box-shadow: 0 0 0 1px var(--brand-blue) inset;
-            color: var(--brand-blue);
-        }
-
+        /* Slide 0 (latest release) mockup: collapsed feature list */
         .wn-plan-pill-caret {
             font-size: 9px;
             color: var(--text-muted);
@@ -1040,12 +1009,6 @@
             background: var(--bg-elevated);
             font-size: 13px;
             font-weight: 700;
-        }
-
-        .wn-plan-switch-arrow {
-            color: var(--text-muted);
-            font-size: 15px;
-            flex-shrink: 0;
         }
 
         .wn-readmore-btn {
@@ -1208,20 +1171,6 @@
                     <div class="wn-slide">
                         <div class="wn-shot">
                             <div class="wn-browser-dots"><span></span><span></span><span></span></div>
-                            <div class="wn-plan-switch-row">
-                                <span class="wn-plan-pill">Growth <span class="wn-plan-pill-caret">&#9662;</span></span>
-                                <span class="wn-plan-switch-arrow">&rarr;</span>
-                                <span class="wn-plan-pill highlighted">Pro <span class="wn-plan-pill-caret">&#9662;</span></span>
-                            </div>
-                            <div class="wn-quote-row"><span>Licenses</span><span>20</span></div>
-                            <div class="wn-quote-row"><span>Discount</span><span>50%</span></div>
-                        </div>
-                        <h3>Move a line item to a different plan, in place</h3>
-                        <p>Switch any plan line to a different tier without deleting and re-adding it &mdash; licenses, discount, and margin all carry over automatically.</p>
-                    </div>
-                    <div class="wn-slide">
-                        <div class="wn-shot">
-                            <div class="wn-browser-dots"><span></span><span></span><span></span></div>
                             <div class="wn-quote-row"><span>Billing Cycle</span><span>Quarterly</span></div>
                             <div class="wn-quote-row"><span>Change &rarr; End Date</span><span>Jan 1 &rarr; Feb 15</span></div>
                             <div class="wn-proration-result">
@@ -1380,16 +1329,6 @@
                 </div>
                 <div class="feature-card" data-slide="1" title="Open the What's new tour on this feature">
                     <div class="feature-thumb">
-                        <div class="thumb-plan-switch">
-                            <span class="pill">Growth</span>
-                            <span class="thumb-arrow">&rarr;</span>
-                            <span class="pill active">Pro</span>
-                        </div>
-                    </div>
-                    <div class="feature-label">Change a line item's plan in place</div>
-                </div>
-                <div class="feature-card" data-slide="2" title="Open the What's new tour on this feature">
-                    <div class="feature-thumb">
                         <div class="thumb-proration">
                             <div class="thumb-bar"></div>
                             <div class="thumb-result">$534.00</div>
@@ -1397,7 +1336,7 @@
                     </div>
                     <div class="feature-label">Estimate prorated charges</div>
                 </div>
-                <div class="feature-card" data-slide="3" title="Open the What's new tour on this feature">
+                <div class="feature-card" data-slide="2" title="Open the What's new tour on this feature">
                     <div class="feature-thumb">
                         <div class="thumb-cards">
                             <span style="height:18px;"></span>
@@ -1407,7 +1346,7 @@
                     </div>
                     <div class="feature-label">Built from the ground up</div>
                 </div>
-                <div class="feature-card" data-slide="4" title="Open the What's new tour on this feature">
+                <div class="feature-card" data-slide="3" title="Open the What's new tour on this feature">
                     <div class="feature-thumb">
                         <div class="thumb-tabs">
                             <span class="active">Q1</span>
@@ -1416,7 +1355,7 @@
                     </div>
                     <div class="feature-label">Compare multiple quotes</div>
                 </div>
-                <div class="feature-card" data-slide="5" title="Open the What's new tour on this feature">
+                <div class="feature-card" data-slide="4" title="Open the What's new tour on this feature">
                     <div class="feature-thumb">
                         <div class="thumb-cxex">
                             <span></span>
@@ -1501,6 +1440,7 @@
                         <li>Fixed add-on prices on plan cards landing on the wrong add-on when a card has a priced bullet that isn't a grey inline price (Freshchat showed Day passes at another add-on's price), and "starting at" prices (Freshsales Suite) being garbled after switching currency</li>
                         <li>Fixed the quote builder not being able to add any plan on Freshservice MSP, Freshservice Business Teams, Freshcaller, Freshsales and Freshmarketer, and "MCP actions" failing to add as an add-on on Freshservice</li>
                         <li>Add-on names in the quote builder are cleaned up (no stray "&lt;inline-grey&gt;", dangling "at" or "(" text, or "(See what's included)" hints) with duplicates merged, and Freshmarketer's add-ons (Marketing Contacts, Conversion Rate Optimization, Dedicated IP Address, Freddy AI Agent, Messaging Agent) and Freshchat Enterprise's Freddy AI Copilot are now offered</li>
+                        <li>The "What's new" tour is now capped at five slides, with the current release's feature first, instead of keeping every previous release's slide</li>
                     </ul>
                 </div>
 
