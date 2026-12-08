@@ -992,25 +992,6 @@
             color: var(--brand-blue);
         }
 
-        /* Slide 0 (latest release) mockup: collapsed feature list */
-        .wn-plan-pill-caret {
-            font-size: 9px;
-            color: var(--text-muted);
-        }
-
-        .wn-drawer-cat {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 8px 12px;
-            margin-bottom: 4px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            background: var(--bg-elevated);
-            font-size: 13px;
-            font-weight: 700;
-        }
-
         .wn-readmore-btn {
             display: inline-block;
             margin-top: 12px;
@@ -1159,13 +1140,13 @@
                     <div class="wn-slide">
                         <div class="wn-shot">
                             <div class="wn-browser-dots"><span></span><span></span><span></span></div>
-                            <div class="wn-drawer-cat"><span>Platform</span><span class="wn-plan-pill-caret">&#9662;</span></div>
-                            <div class="wn-quote-row"><span>MCP actions</span><span>&pound;12/pack</span></div>
-                            <div class="wn-quote-row"><span>Day passes</span><span>&pound;5/pass</span></div>
+                            <div class="wn-quote-row"><span>Billing Cycle</span><span>Half-yearly</span></div>
+                            <div class="wn-quote-row"><span>AI Agent sessions &middot; per pack</span><span>$49.00</span></div>
+                            <div class="wn-quote-delta">Usage pack ARR <strong class="up">$98.00</strong></div>
                         </div>
                         <span class="wn-latest-badge" id="wnLatestBadge">Latest release</span>
-                        <h3>Currency switching now reaches the collapsed feature lists</h3>
-                        <p>The "View all features" section now converts too &mdash; including newer add-ons like MCP actions and day passes &mdash; and the quote builder works again on every supported page.</p>
+                        <h3>Usage packs are now quoted per billing cycle</h3>
+                        <p>Session packs, day passes and other usage packs count once per billing cycle in ARR. You can also type in prices the page doesn't publish, like Asset Units, and use translated pricing pages.</p>
                         <button type="button" class="wn-readmore-btn" id="wnReadMoreBtn">Read the full changelog &rarr;</button>
                     </div>
                     <div class="wn-slide">
@@ -1257,7 +1238,7 @@
                 <h1>FRSH PriceView</h1>
                 <p class="tagline">See prices the way <em>your customers</em> do.</p>
                 <div class="hero-meta">
-                    <span class="pill"><span class="pill-dot"></span>Installed &middot; <span id="installedVersion">v2.6.0</span></span>
+                    <span class="pill"><span class="pill-dot"></span>Installed &middot; <span id="installedVersion">v2.7.0</span></span>
                     <span class="pill">by Joe Kuriackal</span>
                 </div>
             </div>
@@ -1307,7 +1288,7 @@
             </div>
             <div class="stat">
                 <div class="num">11</div>
-                <div class="label">Pricing pages supported</div>
+                <div class="label">Products supported</div>
             </div>
             <div class="stat">
                 <div class="num">5</div>
@@ -1322,10 +1303,10 @@
                     <div class="feature-thumb">
                         <div class="thumb-proration">
                             <div class="thumb-bar"></div>
-                            <div class="thumb-result">MCP &pound;12</div>
+                            <div class="thumb-result">$49 &times; 2</div>
                         </div>
                     </div>
-                    <div class="feature-label">Prices follow collapsed feature lists</div>
+                    <div class="feature-label">Usage packs per billing cycle</div>
                 </div>
                 <div class="feature-card" data-slide="1" title="Open the What's new tour on this feature">
                     <div class="feature-thumb">
@@ -1391,6 +1372,8 @@
                 <ol class="steps">
                     <li>The plan you clicked and its license cost are added as the first line item &mdash; right-clicking anywhere in a plan's card (a feature bullet, the CTA button, not just the price) resolves to that same plan. Each quote has one <strong>Billing Cycle</strong> (Annual / Monthly / Quarterly / Half-yearly) shared by every line in it &mdash; a subscription can't be billed on two cadences at once. <strong>Unit Price</strong> always shows the flat per-month rate; <strong>Invoice Value</strong> shows what that line actually bills for the quote's cycle (e.g. 3x the monthly rate for Quarterly). Set the number of licenses and a discount % too.</li>
                     <li>Use <strong>+ Add addon</strong> to add any addon that's actually valid for that plan (pulled straight from the pricing page's own data), and <strong>+ Add plan</strong> to quote more than one plan or product from the same page &mdash; including Custom/"Contact us" plans, which still carry a real list price behind the scenes.</li>
+                    <li><strong>Usage packs</strong> (AI Agent sessions, Day passes, MCP actions, Connector app tasks, Orchestration packs) are priced per pack and bought once each billing cycle: a $49 pack adds $49 to ARR on Annual, $98 on Half-yearly, $196 on Quarterly and $588 on Monthly.</li>
+                    <li>Where the page publishes no price (IT Asset Management plans, Asset Units, or a currency that's missing), type it into the line's <strong>Unit Price</strong> box. Until you do, the line is left out of the totals and the summary says so.</li>
                     <li>Toggle <strong>Direct Customer</strong> / <strong>Reseller Customer</strong> per quote. In Reseller mode, every line gets a Partner Margin % and a computed Partner Cost (annual cost minus that margin).</li>
                     <li>Build multiple quotes with the quote tabs, styled like the site's own category pill selector (double-click to rename, e.g. "Direct" vs "Reseller"). Click the ⧉ icon on a tab to duplicate that quote &mdash; billing cycle, customer type, and every line item included &mdash; into a new tab.</li>
                     <li>Click the ☆ on any tab to mark that quote as the customer's <strong>current subscription</strong> (it fills in as ★). This is independent of comparing &mdash; you don't need to mark one to compare two quotes.</li>
@@ -1422,6 +1405,8 @@
                 <span class="chip">Freshsales</span>
                 <span class="chip">Freshsales Suite</span>
                 <span class="chip">Freshmarketer</span>
+                <span class="chip">Freshcaller plan comparison</span>
+                <span class="chip">Translated pricing pages</span>
             </div>
         </section>
 
@@ -1430,6 +1415,21 @@
             <div class="card">
 
                 <div class="changelog-entry latest">
+                    <div class="changelog-head">
+                        <span class="changelog-version">v2.7.0 &mdash; Usage packs, unpublished prices, and more pricing pages</span>
+                        <span class="changelog-date">December 8, 2026</span>
+                    </div>
+                    <ul>
+                        <li>Usage packs (AI Agent sessions, Day passes, MCP actions, Connector app tasks, Orchestration packs) are now bought once per billing cycle instead of being treated as monthly subscriptions, so ARR is no longer overstated &mdash; a $49 pack is $49 on Annual, $98 on Half-yearly, $196 on Quarterly and $588 on Monthly</li>
+                        <li>Where no price is published (IT Asset Management plans, or Marketing and Campaign Contacts in EUR) the quote builder asks you to type one instead of showing 0, and leaves the line out of the totals until you do</li>
+                        <li>Added an <strong>Asset Units (pack of 500)</strong> line for IT Asset Management plans and for Freshservice Growth, Pro and Enterprise</li>
+                        <li>Added the Freshcaller plan comparison page and the translated pricing pages (German, French, Spanish, Latin American Spanish, Dutch, Swedish and Brazilian Portuguese)</li>
+                        <li>Fixed switching a line's plan keeping the old plan's add-on prices (e.g. Day passes)</li>
+                        <li>Known limit: translated CRM pages write their add-on prices as plain USD text, so only plan prices convert there &mdash; use the English page to quote CRM add-ons</li>
+                    </ul>
+                </div>
+
+                <div class="changelog-entry">
                     <div class="changelog-head">
                         <span class="changelog-version">v2.6.0 &mdash; Supports the new collapsed feature lists and add-ons</span>
                         <span class="changelog-date">November 5, 2026</span>

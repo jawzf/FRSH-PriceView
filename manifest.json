@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "FRSH PriceView",
-    "version": "2.6.0",
+    "version": "2.7.0",
     "description": "Switch currencies and generate quotes on the Freshworks pricing pages.",
     "author": "joseph.kuriackal@freshworks.com",
     "icons":
@@ -37,7 +37,14 @@
         "https://www.freshworks.com/live-chat-software/pricing/*",
         "https://www.freshworks.com/crm/pricing/*",
         "https://www.freshworks.com/crm/suite/pricing/*",
-        "https://www.freshworks.com/crm/marketing/pricing/*"
+        "https://www.freshworks.com/crm/marketing/pricing/*",
+        "https://www.freshworks.com/br/*/pricing/*",
+        "https://www.freshworks.com/de/*/pricing/*",
+        "https://www.freshworks.com/es/*/pricing/*",
+        "https://www.freshworks.com/fr/*/pricing/*",
+        "https://www.freshworks.com/latam/*/pricing/*",
+        "https://www.freshworks.com/nl/*/pricing/*",
+        "https://www.freshworks.com/se/*/pricing/*"
     ],
     "content_scripts": [
     {
@@ -53,7 +60,14 @@
             "https://www.freshworks.com/live-chat-software/pricing/*",
             "https://www.freshworks.com/crm/pricing/*",
             "https://www.freshworks.com/crm/suite/pricing/*",
-            "https://www.freshworks.com/crm/marketing/pricing/*"
+            "https://www.freshworks.com/crm/marketing/pricing/*",
+            "https://www.freshworks.com/br/*/pricing/*",
+            "https://www.freshworks.com/de/*/pricing/*",
+            "https://www.freshworks.com/es/*/pricing/*",
+            "https://www.freshworks.com/fr/*/pricing/*",
+            "https://www.freshworks.com/latam/*/pricing/*",
+            "https://www.freshworks.com/nl/*/pricing/*",
+            "https://www.freshworks.com/se/*/pricing/*"
         ]
     }],
     "web_accessible_resources": [

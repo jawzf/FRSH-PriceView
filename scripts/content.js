@@ -27,6 +27,7 @@
         "/freshdesk/pricing/": "Freshdesk",
         "/freshdesk/omni/pricing/": "Freshdesk Omni",
         "/freshcaller-cloud-pbx/pricing/": "Freshcaller",
+        "/freshcaller-cloud-pbx/pricing/compare/": "Freshcaller",
         "/live-chat-software/pricing/": "Freshchat",
         "/crm/pricing/": "Freshsales",
         "/crm/suite/pricing/": "Freshsales Suite",
@@ -54,40 +55,62 @@
         return CURRENCIES[0];
     }
 
+    // Translated pages live under a language folder (/de/freshdesk/pricing/) and are otherwise the
+    // same pages as the English ones.
+    function pagePath() {
+        return window.location.pathname.replace(/^\/(?:br|de|es|fr|latam|nl|se)\//, "/");
+    }
+
     function getProductName() {
-        return PRODUCT_NAMES[window.location.pathname] || (document.title.split("|")[0] || "Product").trim();
+        return PRODUCT_NAMES[pagePath()] || (document.title.split("|")[0] || "Product").trim();
     }
 
     // ---------------------------------------------------------------------
     // Same pricingDetails JSON shape the currency switcher relies on.
     // ---------------------------------------------------------------------
-    function getPlans() {
+    // Most pricing pages keep their plans under `pricingDetails`; the Freshcaller comparison page
+    // uses a standalone pricing component with the same plan shape.
+    function getPricing() {
         var el = document.getElementById("__NEXT_DATA__");
         if (!el) return null;
         try {
-            var data = JSON.parse(el.innerHTML);
-            var pageItem = data.props.pageProps.pageProps.componentsCollection.items.filter(function(it) {
-                return it.pricingDetails;
-            })[0];
-            if (!pageItem) return null;
-            return pageItem.pricingDetails.pricingPlansCollection.items;
+            var items = JSON.parse(el.innerHTML).props.pageProps.pageProps.componentsCollection.items;
+            var page = items.filter(function(it) { return it && it.pricingDetails; })[0];
+            if (page) return page.pricingDetails;
+            return items.filter(function(it) { return it && it.__typename === "ComponentPricing" && it.pricingPlansCollection; })[0] || null;
         } catch (e) {
             return null;
         }
     }
 
+    function getPlans() {
+        var pricing = getPricing();
+        return pricing ? pricing.pricingPlansCollection.items : null;
+    }
+
+    // The term toggle is a radio group on most pages and a pressed-button group on the comparison
+    // page, and its labels are translated - the page data carries the label used for "annual".
     function getAnnualTermFromPage() {
-        var termGroup = document.querySelector('[aria-label="Pricing term"]');
-        var annualBtn = termGroup && [].slice.call(termGroup.querySelectorAll('[role="radio"]')).filter(function(b) {
-            return b.innerText.trim() === "Annually";
+        var pricing = getPricing();
+        var yearly = ((pricing && pricing.yearlyToggleLabel) || "Annually").trim();
+        var termGroup = document.querySelector('[aria-label="Pricing term" i]');
+        var annualBtn = termGroup && [].slice.call(termGroup.querySelectorAll('[role="radio"], button[aria-pressed]')).filter(function(b) {
+            var label = b.innerText.trim();
+            return label === yearly || label === "Annually";
         })[0];
-        return annualBtn ? annualBtn.getAttribute("aria-checked") === "true" : true;
+        if (!annualBtn) return true;
+        return (annualBtn.getAttribute("aria-checked") || annualBtn.getAttribute("aria-pressed")) === "true";
     }
 
     function toNumber(v) {
         if (v === undefined || v === null) return 0;
         var n = Number(String(v).replace(/,/g, ""));
         return isNaN(n) ? 0 : n;
+    }
+
+    // A price the page simply doesn't publish is null, never 0 - 0 is a real price (Free plans).
+    function priceOrNull(v) {
+        return (v === undefined || v === null || v === "") ? null : toNumber(v);
     }
 
     // ---------------------------------------------------------------------
@@ -122,8 +145,8 @@
     function addonPriceFor(localePrices, currencyCode, annual) {
         var info = currencyInfo(currencyCode);
         var entry = (localePrices || []).filter(function(p) { return p.fields && p.fields.currency === info.field; })[0];
-        if (!entry) return 0;
-        return annual ? entry.fields.annual : entry.fields.monthly;
+        if (!entry) return null;
+        return priceOrNull(annual ? entry.fields.annual : entry.fields.monthly);
     }
 
     // Add-on names come straight from CMS text and arrive with formatting debris: stray leading
@@ -140,8 +163,28 @@
         s = s.replace(/\s+/g, " ").trim();
         s = s.replace(/\s*\(\s*$/, "");
         s = s.replace(/\s*\([^)]*\)\s*$/, "");
-        s = s.replace(/\s+(?:starting at|starting|from|at)$/i, "");
+        s = s.replace(/\s*:\s*$/, "");
+        s = s.replace(/\s+(?:starting at|starting|from|at|ab|für|zu|à partir de|à|a partir de|desde|por|vanaf|voor|från|för)$/i, "");
         return s.trim();
+    }
+
+    // The CMS id of a price entry is the same in every language (unlike the add-on's displayed
+    // name), so it identifies the add-ons that need special handling. Usage packs are consumables
+    // bought afresh each billing cycle, not per-month subscriptions.
+    var ADDON_KINDS = [
+        { kind: "day-passes", id: /day-?passes/i, usagePack: true },
+        { kind: "connector-tasks", id: /connector-?app/i, usagePack: true },
+        { kind: "orchestration", id: /orch-trans/i, usagePack: true },
+        { kind: "mcp-actions", id: /mcp action/i, usagePack: true },
+        { kind: "ai-sessions", id: /freddyai-selfservice|ai-agent-sessions/i, usagePack: true },
+        { kind: "copilot", id: /freddy(?:ai)?-copilot/i, usagePack: false }
+    ];
+
+    function makeAddon(name, localePrices) {
+        var first = localePrices[0];
+        var id = (first && first.fields && first.fields.internalName) || "";
+        var match = ADDON_KINDS.filter(function(k) { return k.id.test(id); })[0];
+        return { name: name, localePrices: localePrices, kind: match ? match.kind : null, usagePack: !!(match && match.usagePack) };
     }
 
     // Priced addons available on a given plan (same detection the currency switcher uses: a
@@ -156,7 +199,7 @@
             if (!g.description.links || !g.description.links.entries || !g.description.links.entries.inline || !g.description.links.entries.inline.length) return;
             var lp = firstEmbeddedLocalePrices(g.description);
             var name = cleanAddonName(g.productFeature.name);
-            if (lp && name) results.push({ name: name, localePrices: lp });
+            if (lp && name) results.push(makeAddon(name, lp));
         });
         return results;
     }
@@ -210,18 +253,32 @@
                     lp = resolveLocalePrices(child, owner);
                 }
             });
-            if (name && lp) results.push({ name: name, localePrices: lp });
+            if (name && lp) results.push(makeAddon(name, lp));
         });
         return results;
     }
 
+    // Asset Units (IT Asset Management's licensing metric, sold in packs of 500) have no published
+    // price. They're offered on every IT Asset Management plan, and on the Freshservice plans that
+    // include ITAM, where more can be bought - the quote builder asks for the price.
+    function assetUnitAddons(plan) {
+        var itamPage = pagePath().indexOf("/freshservice/itam/") === 0;
+        var groups = (plan.planFeaturesGroupCollection && plan.planFeaturesGroupCollection.items) || [];
+        var includesItam = groups.some(function(g) { return g.includedInPlan && /asset units/i.test(g.internalName || ""); });
+        if (!itamPage && !includesItam) return [];
+        return [{ name: "Asset Units (pack of 500)", localePrices: [], kind: "asset-units", usagePack: false }];
+    }
+
+    // The same add-on is often reached twice (feature list and plan summary), under slightly
+    // different names once translated, so both its kind and its name count as "already listed".
     function planAddons(plan) {
         var seen = {};
         var results = [];
-        planFeatureAddons(plan).concat(planSummaryAddons(plan)).forEach(function(a) {
-            var key = a.name.toLowerCase();
-            if (seen[key]) return;
-            seen[key] = true;
+        planFeatureAddons(plan).concat(planSummaryAddons(plan), assetUnitAddons(plan)).forEach(function(a) {
+            var keys = ["name:" + a.name.toLowerCase()];
+            if (a.kind) keys.push("kind:" + a.kind);
+            if (keys.some(function(k) { return seen[k]; })) return;
+            keys.forEach(function(k) { seen[k] = true; });
             results.push(a);
         });
         return results;
@@ -235,6 +292,13 @@
         if (!target || !plans) return -1;
         var cards = document.querySelectorAll(".pricing-plan-card-price__value");
         var ctaEls = document.querySelectorAll("[data-pricing-feature-cta]");
+        // Comparison page: a plain table with one column per plan, after the feature-name column.
+        var cell = target.closest && target.closest("th, td");
+        var table = cell && cell.closest("table");
+        if (table && table.querySelector("th[data-pricing-plan-header]")) {
+            var column = cell.cellIndex - 1;
+            return (column >= 0 && column < plans.length) ? column : -1;
+        }
         var node = target;
         for (var i = 0; i < 16 && node; i++) {
             for (var j = 0; j < cards.length && j < plans.length; j++) {
@@ -339,6 +403,7 @@
             kind: "plan",
             planIndex: planIndex,
             planName: plan.planName,
+            manualPrices: {}, // by currency, for prices the page doesn't publish
             qty: 1,
             discountPct: 0,
             marginPct: 20
@@ -354,6 +419,9 @@
             parentItemId: parentItemId,
             name: addon.name,
             localePrices: addon.localePrices,
+            addonKind: addon.kind,
+            usagePack: addon.usagePack,
+            manualPrices: {},
             qty: 1,
             discountPct: 0,
             marginPct: 20
@@ -374,8 +442,8 @@
             var plan = plans[item.planIndex];
             var info = currencyInfo(appState.currency);
             return {
-                monthly: toNumber(plan["price" + info.field]),
-                annual: toNumber(plan["price" + info.field + "Annual"])
+                monthly: priceOrNull(plan["price" + info.field]),
+                annual: priceOrNull(plan["price" + info.field + "Annual"])
             };
         }
         return {
@@ -384,33 +452,44 @@
         };
     }
 
-    // ARR (annual recurring revenue) for a line item is always the same regardless of how it's
-    // actually invoiced: the plan's annual-commit rate if billed annually, otherwise its
+    // ARR (annual recurring revenue) for a subscription line is always the same regardless of how
+    // it's actually invoiced: the plan's annual-commit rate if billed annually, otherwise its
     // month-to-month rate x 12. Invoice Value is the discounted amount actually charged per billing
     // cycle (what shows in the table row) - since every item in a quote now shares the same cycle,
     // Invoice Values are meaningfully comparable/summable within one quote.
+    //
+    // Usage packs are the exception: their price is per pack, bought once each billing cycle, so
+    // the Invoice Value is price x qty and the ARR is that times the number of cycles in a year
+    // (a $49 pack is $49 annually, $98 half-yearly, $196 quarterly, $588 monthly).
+    //
+    // Where the page publishes no price for this currency, the one typed into the row is used; with
+    // nothing typed the line is flagged as missing and left out of every total.
     function computeRow(item, quote, plans) {
         var unit = unitPricesFor(item, plans);
         var qty = Math.max(0, toNumber(item.qty));
         var discount = Math.min(100, Math.max(0, toNumber(item.discountPct)));
         var cycle = quote.billingCycle || "annual";
-        var isAnnual = cycle === "annual";
-        var arrRate = isAnnual ? unit.annual : unit.monthly;
-        var listAnnualTotal = arrRate * qty * 12;
+        var published = cycle === "annual" ? unit.annual : unit.monthly;
+        var needsPrice = published === null;
+        var typed = needsPrice ? (item.manualPrices || {})[appState.currency] : undefined;
+        var missing = needsPrice && (typed === undefined || typed === "");
+        // Unit Price always shows the flat per-month rate (the annual-commit monthly-equivalent, or
+        // the month-to-month rate) - never multiplied by the invoicing cadence, so a quarterly/
+        // half-yearly item doesn't look like it costs 3x/6x more per unit.
+        var rate = needsPrice ? Math.max(0, toNumber(typed)) : published;
+        var termMonths = BILLING_CYCLE_MONTHS[cycle] || 1;
+        var chargesPerInvoice = item.usagePack ? 1 : termMonths;
+        var listInvoiceValue = rate * chargesPerInvoice * qty;
+        var invoiceValue = listInvoiceValue * (1 - discount / 100);
+        var listAnnualTotal = listInvoiceValue * (12 / termMonths);
         var annualTotal = listAnnualTotal * (1 - discount / 100);
         var margin = Math.min(100, Math.max(0, toNumber(item.marginPct)));
         var partnerCost = annualTotal * (1 - margin / 100);
-        // Unit Price always shows the flat per-month rate (the annual-commit monthly-equivalent, or
-        // the month-to-month rate) - never multiplied by the invoicing cadence, so a quarterly/
-        // half-yearly item doesn't look like it costs 3x/6x more per unit. Invoice Value is the
-        // actual amount charged for one full billing cycle at that rate (12 months for annual,
-        // 1/3/6 otherwise), which is why it - not Unit Price - reflects the billing terms.
-        var termMonths = BILLING_CYCLE_MONTHS[cycle] || 1;
-        var cadenceUnitPrice = isAnnual ? unit.annual : unit.monthly;
-        var invoiceValue = cadenceUnitPrice * termMonths * qty * (1 - discount / 100);
         return {
             unit: unit,
-            cadenceUnitPrice: cadenceUnitPrice,
+            needsPrice: needsPrice,
+            missing: missing,
+            cadenceUnitPrice: rate,
             listAnnualTotal: listAnnualTotal,
             annualTotal: annualTotal,
             invoiceValue: invoiceValue,
@@ -518,6 +597,8 @@
         '  .frsh-field-label { font-size: 12px; font-weight: 600; color: #63625a; margin-right: 6px; }',
         '  select, input[type=number] { font-family: inherit; font-size: 13px; border: 1px solid #e3e2da; border-radius: 8px; padding: 6px 8px; color: #101114; background: #fff; }',
         '  input[type=number] { width: 68px; }',
+        '  input[type=number].price-input { width: 96px; border-color: #d99a00; }',
+        '  .cell-note { margin-top: 3px; font-size: 11px; color: #a9a89e; }',
         '  table { width: 100%; border-collapse: collapse; margin-top: 4px; }',
         '  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #63625a; font-weight: 700; padding: 0 8px 8px; border-bottom: 1px solid #e3e2da; white-space: nowrap; }',
         '  td { padding: 10px 8px; border-bottom: 1px solid #f0efe8; vertical-align: top; }',
@@ -854,14 +935,15 @@
             if (e.target.matches(".qty-input")) item.qty = e.target.value;
             else if (e.target.matches(".discount-input")) item.discountPct = e.target.value;
             else if (e.target.matches(".margin-input")) item.marginPct = e.target.value;
+            else if (e.target.matches(".price-input")) item.manualPrices[appState.currency] = e.target.value;
             else return;
             var plans = getPlans();
             if (!plans) return;
             var computed = computeRow(item, activeQuote(), plans);
             var invoiceCell = row.querySelector(".cell-invoice");
             var partnerCell = row.querySelector(".cell-partner");
-            if (invoiceCell) invoiceCell.textContent = money(computed.invoiceValue);
-            if (partnerCell) partnerCell.textContent = money(computed.partnerCost);
+            if (invoiceCell) invoiceCell.textContent = lineMoney(computed, computed.invoiceValue);
+            if (partnerCell) partnerCell.textContent = lineMoney(computed, computed.partnerCost);
             updateTotalInvoiceValue(plans);
             renderSummary();
         });
@@ -881,10 +963,15 @@
             if (!newPlan) return;
             item.planIndex = Number(e.target.value);
             item.planName = newPlan.planName;
-            var validAddonNames = {};
-            planAddons(newPlan).forEach(function(a) { validAddonNames[a.name] = true; });
+            item.manualPrices = {}; // a typed price belonged to the previous plan
+            var validAddons = {};
+            planAddons(newPlan).forEach(function(a) { validAddons[a.name] = a; });
             activeQuote().items = activeQuote().items.filter(function(it) {
-                return it.parentItemId !== item.id || validAddonNames[it.name];
+                return it.parentItemId !== item.id || validAddons[it.name];
+            });
+            // Some add-ons are priced per plan (e.g. Day passes), so take the new plan's price.
+            activeQuote().items.forEach(function(it) {
+                if (it.parentItemId === item.id) it.localePrices = validAddons[it.name].localePrices;
             });
             render();
         });
@@ -981,19 +1068,23 @@
             var isReseller = quote.customerType === "reseller";
             quote.items.forEach(function(item) {
                 var row = computeRow(item, quote, plans);
-                var monthlyCost = row.annualTotal / 12;
+                var per = item.usagePack ? " per pack" : "";
+                var label = itemLabel(item, plans) +
+                    (item.usagePack ? " (usage pack, once per billing cycle)" : "") +
+                    (row.needsPrice && !row.missing ? " (price entered manually)" : "");
                 var cells = [
-                    excelCell(name), excelCell(quote.isCurrent ? "Yes" : ""), excelCell(itemLabel(item, plans)), excelCell(item.qty),
-                    excelCell(fmt(row.cadenceUnitPrice)), excelCell(item.discountPct + "%"),
-                    excelCell(fmt(discountedUnitPriceFor(row, item))), excelCell(fmt(monthlyCost)), excelCell(fmt(row.annualTotal))
+                    excelCell(name), excelCell(quote.isCurrent ? "Yes" : ""), excelCell(label), excelCell(item.qty),
+                    excelCell(row.missing ? "Not published" : fmt(row.cadenceUnitPrice) + per), excelCell(item.discountPct + "%"),
+                    excelCell(row.missing ? "Not published" : fmt(discountedUnitPriceFor(row, item)) + per),
+                    excelCell(row.missing ? "" : fmt(row.annualTotal / 12)), excelCell(row.missing ? "" : fmt(row.annualTotal))
                 ];
-                if (showUsd) cells.push(excelCell(fmt(row.annualTotal * USD_CONVERSION_RATES[cur])));
-                if (showReseller) cells.push(excelCell(isReseller ? item.marginPct : ""), excelCell(isReseller ? fmt(row.partnerCost) : ""));
+                if (showUsd) cells.push(excelCell(row.missing ? "" : fmt(row.annualTotal * USD_CONVERSION_RATES[cur])));
+                if (showReseller) cells.push(excelCell(isReseller ? item.marginPct : ""), excelCell(isReseller && !row.missing ? fmt(row.partnerCost) : ""));
                 rows.push("<tr>" + cells.join("") + "</tr>");
             });
             var totals = totalsForQuote(quote, plans);
             var totalCells = [
-                excelCell(name, true), excelCell("", true), excelCell("TOTAL", true), excelCell("", true),
+                excelCell(name, true), excelCell("", true), excelCell("TOTAL" + unpricedSuffix(totals.missing), true), excelCell("", true),
                 excelCell("", true), excelCell("", true), excelCell("", true), excelCell("", true), excelCell(fmt(totals.totalArr), true)
             ];
             if (showUsd) totalCells.push(excelCell(fmt(totals.totalArr * USD_CONVERSION_RATES[cur]), true));
@@ -1035,7 +1126,7 @@
         var cols = [
             { key: "item", label: "Product/Plan", width: 22, align: "left" },
             { key: "qty", label: "Units", width: 5, align: "right" },
-            { key: "price", label: "Price/Lic/Mo", width: 12, align: "right" },
+            { key: "price", label: "Price/Lic/Mo", width: 13, align: "right" },
             { key: "disc", label: "Disc", width: 5, align: "right" },
             { key: "discPrice", label: "Disc.Price/Mo", width: 13, align: "right" },
             { key: "monthly", label: "Monthly Cost", width: 12, align: "right" },
@@ -1058,17 +1149,22 @@
             cols.forEach(function(c) { headerLabels[c.key] = c.label; });
             lines.push(formatRow(headerLabels));
             lines.push(cols.map(function(c) { return new Array(c.width + 1).join("-"); }).join("-+-"));
+            var notes = [];
             quote.items.forEach(function(item) {
                 var row = computeRow(item, quote, plans);
+                var per = item.usagePack ? "/pk" : "";
+                if (item.usagePack) notes.push("  * Usage pack, billed once per billing cycle: " + itemLabel(item, plans));
+                if (row.needsPrice && !row.missing) notes.push("  * Price entered manually: " + itemLabel(item, plans));
+                if (row.missing) notes.push("  * No price, not in totals: " + itemLabel(item, plans));
                 lines.push(formatRow({
                     item: itemLabel(item, plans),
                     qty: item.qty,
-                    price: fmt(row.cadenceUnitPrice),
+                    price: row.missing ? "n/a" : fmt(row.cadenceUnitPrice) + per,
                     disc: item.discountPct + "%",
-                    discPrice: fmt(discountedUnitPriceFor(row, item)),
-                    monthly: fmt(row.annualTotal / 12),
-                    annual: fmt(row.annualTotal),
-                    annualUsd: showUsd ? fmt(row.annualTotal * USD_CONVERSION_RATES[cur]) : ""
+                    discPrice: row.missing ? "n/a" : fmt(discountedUnitPriceFor(row, item)) + per,
+                    monthly: row.missing ? "n/a" : fmt(row.annualTotal / 12),
+                    annual: row.missing ? "n/a" : fmt(row.annualTotal),
+                    annualUsd: !showUsd ? "" : (row.missing ? "n/a" : fmt(row.annualTotal * USD_CONVERSION_RATES[cur]))
                 }));
             });
             var totals = totalsForQuote(quote, plans);
@@ -1078,6 +1174,7 @@
                 annualUsd: showUsd ? fmt(totals.totalArr * USD_CONVERSION_RATES[cur]) : ""
             }));
             if (quote.customerType === "reseller") lines.push("  Total partner cost: " + money(totals.totalPartner));
+            lines.push.apply(lines, notes);
             lines.push("");
         });
         lines.push("Estimate only, generated from the pricing shown on the Freshworks pricing page. Not a binding quote.");
@@ -1139,15 +1236,20 @@
     // Totals for one quote, without touching the DOM - used both to render that quote's own
     // summary and to compute the "current subscription" baseline for every other quote's delta.
     function totalsForQuote(quote, plans) {
-        var totalListArr = 0, totalArr = 0, totalPartner = 0, totalInvoiceValue = 0;
+        var totalListArr = 0, totalArr = 0, totalPartner = 0, totalInvoiceValue = 0, missing = 0;
         quote.items.forEach(function(it) {
             var row = computeRow(it, quote, plans);
+            if (row.missing) missing++;
             totalListArr += row.listAnnualTotal;
             totalArr += row.annualTotal;
             totalPartner += row.partnerCost;
             totalInvoiceValue += row.invoiceValue;
         });
-        return { totalListArr: totalListArr, totalArr: totalArr, totalPartner: totalPartner, totalInvoiceValue: totalInvoiceValue };
+        return { totalListArr: totalListArr, totalArr: totalArr, totalPartner: totalPartner, totalInvoiceValue: totalInvoiceValue, missing: missing };
+    }
+
+    function unpricedSuffix(count) {
+        return count ? " (excludes " + count + " unpriced line" + (count === 1 ? "" : "s") + ")" : "";
     }
 
     // Keeps the Total Invoice Value footer cell (and, if open, the prorated-value estimate that's
@@ -1192,6 +1294,9 @@
             var otherId = cmp.quoteIds[0] === quote.id ? cmp.quoteIds[1] : cmp.quoteIds[0];
             otherQuote = appState.quotes.filter(function(q) { return q.id === otherId; })[0] || null;
         }
+        if (totals.missing) {
+            html += '<div class="frsh-summary-item" title="Type a price into the line to include it"><div class="stat-label">Not in totals</div><div class="stat-value down">' + totals.missing + ' <span class="stat-sub">line' + (totals.missing === 1 ? " needs" : "s need") + " a price</span></div></div>";
+        }
         if (otherQuote) {
             var baseline = totalsForQuote(otherQuote, plans);
             var delta = totals.totalArr - baseline.totalArr;
@@ -1199,7 +1304,7 @@
             var sign = delta >= 0 ? "+" : "−";
             var cls = delta >= 0 ? "up" : "down";
             var otherLabel = quoteDisplayName(otherQuote) + (otherQuote.isCurrent ? " - current subscription" : "");
-            html += '<div class="frsh-summary-item"><div class="stat-label">ARR vs "' + escapeHtml(otherLabel) + '"</div><div class="stat-value ' + cls + '">' + sign + money(Math.abs(delta)) + ' <span class="stat-sub">(' + sign + fmt(Math.abs(deltaPct)) + "%)</span></div></div>";
+            html += '<div class="frsh-summary-item"><div class="stat-label">ARR vs "' + escapeHtml(otherLabel) + '"' + escapeHtml(unpricedSuffix(baseline.missing)) + '</div><div class="stat-value ' + cls + '">' + sign + money(Math.abs(delta)) + ' <span class="stat-sub">(' + sign + fmt(Math.abs(deltaPct)) + "%)</span></div></div>";
         }
         els.summarySection.hidden = false;
         els.summarySection.innerHTML = html;
@@ -1346,10 +1451,24 @@
         });
     }
 
+    function lineMoney(row, amount) {
+        return row.missing ? "—" : money(amount);
+    }
+
+    function unitPriceCell(row, item) {
+        if (!row.needsPrice) {
+            return money(row.cadenceUnitPrice) + (item.usagePack ? '<div class="cell-note">per pack</div>' : "");
+        }
+        var typed = (item.manualPrices || {})[appState.currency];
+        var per = item.addonKind === "asset-units" ? "per pack, per month" : (item.usagePack ? "per pack" : "per month");
+        return '<input type="number" class="price-input" min="0" step="0.01" placeholder="Enter price" value="' + escapeHtml(typed === undefined ? "" : typed) + '" title="Type the ' + appState.currency + ' price, ' + per + '">' +
+            '<div class="cell-note">' + appState.currency + " price not published<br>" + per + "</div>";
+    }
+
     function resellerCells(row, isReseller, item) {
         if (!isReseller) return "";
         return '<td class="num"><input type="number" class="margin-input" min="0" max="100" step="1" value="' + item.marginPct + '" title="Percentage the partner keeps as margin over the annual cost"></td>' +
-            '<td class="num cell-partner">' + money(row.partnerCost) + "</td>";
+            '<td class="num cell-partner">' + lineMoney(row, row.partnerCost) + "</td>";
     }
 
     function renderPlanRow(item, quote, plans, isReseller) {
@@ -1362,9 +1481,9 @@
             '<select class="plan-select" title="Move this line item to a different plan, keeping its licenses and discount">' + planOptions + "</select>" +
             "</div></td>" +
             '<td class="num"><input type="number" class="qty-input" min="0" step="1" value="' + item.qty + '" title="Number of licenses"></td>' +
-            '<td class="num cell-unit">' + money(row.cadenceUnitPrice) + "</td>" +
+            '<td class="num cell-unit">' + unitPriceCell(row, item) + "</td>" +
             '<td class="num"><input type="number" class="discount-input" min="0" max="100" step="1" value="' + item.discountPct + '" title="Discount percentage for this line"></td>' +
-            '<td class="num cell-invoice">' + money(row.invoiceValue) + "</td>" +
+            '<td class="num cell-invoice">' + lineMoney(row, row.invoiceValue) + "</td>" +
             resellerCells(row, isReseller, item) +
             '<td><button type="button" class="row-remove" aria-label="Remove" title="Remove this line item">✕</button></td>' +
             "</tr>";
@@ -1373,11 +1492,11 @@
     function renderAddonRow(item, quote, plans, isReseller) {
         var row = computeRow(item, quote, plans);
         return '<tr data-item-id="' + item.id + '" class="addon-row">' +
-            '<td><div class="item-name">' + escapeHtml(item.name) + "</div></td>" +
-            '<td class="num"><input type="number" class="qty-input" min="0" step="1" value="' + item.qty + '" title="Number of licenses"></td>' +
-            '<td class="num cell-unit">' + money(row.cadenceUnitPrice) + "</td>" +
+            '<td><div class="item-name">' + escapeHtml(item.name) + (item.usagePack ? '<br><span class="item-badge">Usage pack · once per billing cycle</span>' : "") + "</div></td>" +
+            '<td class="num"><input type="number" class="qty-input" min="0" step="1" value="' + item.qty + '" title="' + (item.usagePack ? "Number of packs bought each billing cycle" : "Number of licenses") + '"></td>' +
+            '<td class="num cell-unit">' + unitPriceCell(row, item) + "</td>" +
             '<td class="num"><input type="number" class="discount-input" min="0" max="100" step="1" value="' + item.discountPct + '" title="Discount percentage for this line"></td>' +
-            '<td class="num cell-invoice">' + money(row.invoiceValue) + "</td>" +
+            '<td class="num cell-invoice">' + lineMoney(row, row.invoiceValue) + "</td>" +
             resellerCells(row, isReseller, item) +
             '<td><button type="button" class="row-remove" aria-label="Remove" title="Remove this line item">✕</button></td>' +
             "</tr>";

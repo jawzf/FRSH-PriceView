@@ -16,6 +16,9 @@ This app allows you to switch between available currencies on the following Fres
 - Freshsales (CRM) - freshworks.com/crm/pricing/
 - Freshsales Suite - freshworks.com/crm/suite/pricing/
 - Freshmarketer - freshworks.com/crm/marketing/pricing/
+- Freshcaller plan comparison - freshworks.com/freshcaller-cloud-pbx/pricing/compare/
+
+The translated versions of these pages work too (German, French, Spanish, Latin American Spanish, Dutch, Swedish and Brazilian Portuguese - e.g. freshworks.com/de/freshdesk/pricing/). The translated CRM pages write their add-on prices as plain USD text, so only plan prices convert there; use the English page to quote CRM add-ons.
 
 Support for Freshservice for CX is coming soon. The other Freshworks pricing pages (Omnichannel, comparison pages, etc.) aren't supported yet while they're checked against the redesigned site.
 
@@ -36,6 +39,8 @@ Generate Quote
 Right-click any price on a supported pricing page (or right-click the extension icon itself) and choose "Generate Quote" to open a quote builder:
 - The clicked plan and license cost are added as the first line item (right-clicking anywhere in a plan's card - the price, a feature bullet, the CTA button - resolves to that same plan). Each quote has one Billing Cycle (Annual / Monthly / Quarterly / Half-yearly) shared by every line in it - a subscription can't be billed on two cadences at once. Unit Price always shows the flat per-month rate; Invoice Value shows what that line actually bills for the quote's cycle (e.g. 3x the monthly rate for Quarterly) - the line's ARR is unaffected either way. Set the number of licenses and a discount % too.
 - Use "+ Add addon" to add any addon that's actually valid for that plan (pulled from the pricing page's own JSON, including addons like Freddy AI Copilot that live in the plan summary rather than the feature list), and "+ Add plan" to quote multiple plans/products from the same page - including Custom/"Contact us" plans, which still carry a real list price internally. Each line's plan name is a dropdown - switch a line to a different plan without deleting and re-adding it; licenses and discount carry over, and any addon no longer valid for the new plan is dropped automatically.
+- Usage packs (AI Agent sessions, Day passes, MCP actions, Connector app tasks, Orchestration packs) are priced per pack and bought once each billing cycle: a $49 pack adds $49 to ARR on Annual, $98 on Half-yearly, $196 on Quarterly and $588 on Monthly.
+- Where the page publishes no price (IT Asset Management plans, Asset Units, or a currency that's missing), type it into the line's Unit Price box, as a per-month rate. Until you do, the line is left out of the totals and the summary says so.
 - Toggle "Direct Customer" / "Reseller Customer" per quote. In Reseller mode, each line gets a Partner Margin % and a computed Partner Cost (annual cost minus that margin).
 - A summary panel shows the quote's Total ARR and total discount applied (amount and blended %). For a non-USD currency, an "ARR in USD" field appears next to Total ARR with the equivalent value, converted at a fixed reference rate (EUR 1.1739, GBP 1.3438, AUD 0.6679, INR 0.0111 - not live rates).
 - Build multiple quotes side by side with the quote tabs, styled like the site's own category pill selector (double-click a tab to rename it, e.g. "Direct" vs "Reseller"; deleting a quote renumbers the default "Quote N" names of the ones after it). Click the ⧉ icon on a tab to duplicate that quote - billing cycle, customer type, and every line item included.
@@ -52,6 +57,14 @@ Support:
 joseph.kuriackal@freshworks.com
 
 Changelog:
+v2.7.0 - December 8, 2026
+- Usage packs (AI Agent sessions, Day passes, MCP actions, Connector app tasks, Orchestration packs) are now bought once per billing cycle instead of being treated as monthly subscriptions, so ARR is no longer overstated - a $49 pack is $49 on Annual, $98 on Half-yearly, $196 on Quarterly and $588 on Monthly
+- Where no price is published (IT Asset Management plans, or Marketing and Campaign Contacts in EUR) the quote builder asks you to type one instead of showing 0, and leaves the line out of the totals until you do
+- Added an "Asset Units (pack of 500)" line for IT Asset Management plans and for Freshservice Growth, Pro and Enterprise
+- Added the Freshcaller plan comparison page and the translated pricing pages (German, French, Spanish, Latin American Spanish, Dutch, Swedish and Brazilian Portuguese)
+- Fixed switching a line's plan keeping the old plan's add-on prices (e.g. Day passes)
+- Known limit: translated CRM pages write their add-on prices as plain USD text, so only plan prices convert there - use the English page to quote CRM add-ons
+
 v2.6.0 - November 5, 2026
 - Currency switching now works inside the redesigned "View all features" section. Its categories start collapsed and only render their rows once opened, so prices are converted the moment a category is expanded (desktop and mobile layouts), and stay converted when a category is collapsed and reopened or Monthly/Annually is flipped
 - Newer priced line items are now converted: MCP actions packs (Freshservice, Freshdesk, Freshdesk Omni), Voice add-on, Day passes, Connector app tasks, Campaign contacts, Additional AI Agent sessions, Dedicated IP Address, Messaging Agent, and the per-agent / per-session prices shown in category footnotes

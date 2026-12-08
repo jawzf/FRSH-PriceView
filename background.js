@@ -32,10 +32,16 @@ const targetUrls = [
     "https://www.freshworks.com/crm/suite/pricing/",
     "https://www.freshworks.com/crm/marketing/pricing/"
 ];
+// Translated pages are the same pages under a language folder, e.g. /de/freshdesk/pricing/.
+const LOCALES = ["br", "de", "es", "fr", "latam", "nl", "se"];
+const LOCALE_PREFIX = new RegExp("^(https://www\\.freshworks\\.com/)(?:" + LOCALES.join("|") + ")/");
 function isSupportedUrl(url) {
-    return targetUrls.some(function(u) { return url.startsWith(u); });
+    var english = String(url || "").replace(LOCALE_PREFIX, "$1");
+    return targetUrls.some(function(u) { return english.startsWith(u); });
 }
-const documentUrlPatterns = targetUrls.map(function(u) { return u + "*"; });
+const documentUrlPatterns = targetUrls.map(function(u) { return u + "*"; }).concat(LOCALES.map(function(l) {
+    return "https://www.freshworks.com/" + l + "/*/pricing/*";
+}));
 
 // "Generate Quote" is offered two ways: right-clicking anywhere on a supported pricing page (the
 // content script figures out which plan/price was under the cursor), and right-clicking the
@@ -168,10 +174,14 @@ function setCurrency(currCode, nextState) {
         return;
     }
     var addData = JSON.parse(dataEl.innerHTML);
-    var pageItem = addData.props.pageProps.pageProps.componentsCollection.items.filter(function(it) {
-        return it.pricingDetails;
+    // Most pricing pages keep their plans under `pricingDetails`; the Freshcaller comparison page
+    // uses a standalone pricing component with the same plan shape.
+    var items = addData.props.pageProps.pageProps.componentsCollection.items;
+    var pageItem = items.filter(function(it) { return it && it.pricingDetails; })[0];
+    var pricing = pageItem ? pageItem.pricingDetails : items.filter(function(it) {
+        return it && it.__typename === "ComponentPricing" && it.pricingPlansCollection;
     })[0];
-    if (!pageItem) {
+    if (!pricing) {
         console.log("FRSH PriceView: unrecognised pricing page structure, skipping.");
         return;
     }
@@ -184,16 +194,21 @@ function setCurrency(currCode, nextState) {
         "AUD": { symbol: "A$", suffix: "Aud", field: "Aud" }
     };
     var curr = currencyMap[nextState] || currencyMap["USD"];
-    var plans = pageItem.pricingDetails.pricingPlansCollection.items;
+    var plans = pricing.pricingPlansCollection.items;
 
     // Read live on every pass rather than once: the visitor can flip Monthly/Annually after picking
     // a currency, and the prices written below need to follow that toggle.
+    // The toggle is a radio group on most pages and a pressed-button group on the comparison page,
+    // and its labels are translated - the page data carries the label used for "annual".
     function isAnnualTerm() {
-        var termGroup = document.querySelector('[aria-label="Pricing term"]');
-        var annualBtn = termGroup && [].slice.call(termGroup.querySelectorAll('[role="radio"]')).filter(function(b) {
-            return b.innerText.trim() === "Annually";
+        var yearly = (pricing.yearlyToggleLabel || "Annually").trim();
+        var termGroup = document.querySelector('[aria-label="Pricing term" i]');
+        var annualBtn = termGroup && [].slice.call(termGroup.querySelectorAll('[role="radio"], button[aria-pressed]')).filter(function(b) {
+            var label = b.innerText.trim();
+            return label === yearly || label === "Annually";
         })[0];
-        return annualBtn ? annualBtn.getAttribute("aria-checked") === "true" : true;
+        if (!annualBtn) return true;
+        return (annualBtn.getAttribute("aria-checked") || annualBtn.getAttribute("aria-pressed")) === "true";
     }
 
     // Only the Freshservice/Freshdesk/Freshchat-style pages carry a feature-group collection per plan;
@@ -314,9 +329,10 @@ function setCurrency(currCode, nextState) {
     });
 
     // Any amount as the page prints it: a currency symbol (optionally letter-prefixed, e.g. "A$")
-    // followed by digits and thousands separators. The non-global copy is for test(): a global regex
-    // keeps state between calls.
-    var MONEY = /(?:[A-Z]{1,3}\$|\p{Sc})\s?\d[\d,]*(?:\.\d+)?/u;
+    // followed by digits and thousands separators, or - on some translated pages - the symbol after
+    // the number ("100 $"). The non-global copy is for test(): a global regex keeps state between
+    // calls.
+    var MONEY = /(?:[A-Z]{1,3}\$|\p{Sc})\s?\d[\d,]*(?:\.\d+)?|\d+(?:[\s.,]\d{3})*(?:[.,]\d{1,2})?\s?\p{Sc}(?!\s?\d)/u;
     var MONEY_ALL = new RegExp(MONEY.source, "gu");
 
     // Prices that appear inside the plan summaries (the bullet lists on each plan card) and inside the
@@ -392,7 +408,10 @@ function setCurrency(currCode, nextState) {
             var next = node.nodeValue.replace(MONEY_ALL, function(amount) {
                 if (used >= prices.length) return amount;
                 var price = priceForCurrency(prices[used++], annualTerm);
-                return (price === null || price === undefined) ? amount : curr.symbol + Number(price).toLocaleString("en-US");
+                if (price === null || price === undefined) return amount;
+                var number = Number(price).toLocaleString("en-US");
+                // Keep the page's own order: symbol after the number where it was written that way.
+                return /\p{Sc}$/u.test(amount) ? number + " " + curr.symbol : curr.symbol + number;
             });
             if (next !== node.nodeValue) node.nodeValue = next;
         }
@@ -494,6 +513,18 @@ function setCurrency(currCode, nextState) {
             }
         });
 
+        // Comparison page: one header cell per plan, in plan order.
+        var headers = document.querySelectorAll("th[data-pricing-plan-header]");
+        for (var h = 0; h < headers.length && h < plans.length; h++) {
+            var amountEl = [].slice.call(headers[h].querySelectorAll("span")).filter(function(span) {
+                return !span.children.length && MONEY.test(span.textContent);
+            })[0];
+            var headerPrice = plans[h]["price" + curr.suffix + (annualTerm ? "Annual" : "")];
+            if (amountEl && !plans[h].hidePrices && headerPrice !== undefined && headerPrice !== null) {
+                setText(amountEl, curr.symbol + headerPrice);
+            }
+        }
+
         // 3. Inline add-on prices shown directly on plan cards (e.g. "Freddy AI Copilot €29/agent/month").
         // The span's own text can start with a connector word ("starting ") before the amount, so the
         // amount is swapped in place rather than the span's first text node being overwritten. If the
@@ -523,7 +554,7 @@ function setCurrency(currCode, nextState) {
     if (state.observer) state.observer.disconnect();
     if (state.timer) clearTimeout(state.timer);
     state.timer = null;
-    var watchOptions = { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-checked"] };
+    var watchOptions = { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-checked", "aria-pressed"] };
     state.observer = new MutationObserver(function() {
         if (state.timer) return;
         state.timer = setTimeout(function() {
